@@ -47,13 +47,14 @@ export function checkStructure (pkg) {
   // essential types, the exception for bootstrapping; an mrepo's other
   // types come from the schema registry, never from a package's structure.
   // A package that defines an mrepo (its list) may lay the link to the
-  // registry, avro/registry/, and nothing else there: its setup's.
-  const linkOnly = () => existsSync(join(root, 'packages', '.layer.json')) && readdirSync(join(root, 'avro')).every(n => n === 'registry' || n === 'README.md')
+  // registry, avro/registry/link.json (its type the runtime package's
+  // link), and nothing else there: its setup's.
+  const linkOnly = () => existsSync(join(root, 'packages', '.layer.json')) && readdirSync(join(root, 'avro')).every(n => n === 'registry' || n === 'README.md') && (!existsSync(join(root, 'avro', 'registry')) || readdirSync(join(root, 'avro', 'registry')).every(n => n === 'link.json'))
   if (existsSync(join(root, 'avro')) && !linkOnly()) {
     // catch: no package.json that reads: no name (said by the package check)
     const { name = null, docs = false } = (() => { try { return json(join(pkg, 'package.json')) } catch { return {} } })()
     // (a documentation package brings no structure at deploy: its mrepo/ is pages, the layer's among them)
-    if (name !== AVRO_BRINGER && docs !== true) at(`mrepo/avro: a package lays nothing into the avro layer (the ${AVRO_BRINGER} alone does, its essential types; any other type comes from the schema registry; a package with a list may lay avro/registry/, the link, alone)`)
+    if (name !== AVRO_BRINGER && docs !== true) at(`mrepo/avro: a package lays nothing into the avro layer (the ${AVRO_BRINGER} alone does, its essential types; any other type comes from the schema registry; a package with a list may lay avro/registry/link.json, the link, alone)`)
   }
   // every name it lays in: a URI's name, and then data; or hidden, a name
   // starting with a dot, and then one of those there are (a layer's
