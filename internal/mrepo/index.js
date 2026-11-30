@@ -25,7 +25,8 @@ export function leaves (root, rel = '') {
 }
 
 // The files a structure contributes to layers it does not define itself
-// (another package's: runtime/service.json into the runtime layer), by path.
+// (another package's: runtime/service-state/first.json into the runtime
+// layer), by path.
 export function contributions (root, ls = leaves(root), rel = '') {
   return readdirSync(join(root, rel)).sort().flatMap(n => {
     const p = rel ? `${rel}/${n}` : n
@@ -37,7 +38,7 @@ export function contributions (root, ls = leaves(root), rel = '') {
 // Its mrepo/ part: every leaf's .layer.json valid; no file at its top but a
 // README, no README inside a layer; a file in a folder it gives no
 // .layer.json a contribution to a layer another package defines, valid JSON
-// where it is JSON; its preloaded requests records; its packages by name.
+// where it is JSON; a runtime topic's laid records; its packages by name.
 export function checkStructure (pkg) {
   const root = join(pkg, 'mrepo')
   const out = []
@@ -124,17 +125,21 @@ export function checkStructure (pkg) {
       const name = (() => { try { return json(join(pkg, 'package.json')).name } catch { return null } })()
       if (name && cfg.packages.at(-1)?.split('/')[1] !== name) at(`mrepo/packages/.layer.json: its list ends with ${cfg.packages.at(-1)}, not with the package itself (${name})`)
     }
-    if (l.startsWith('request/pending/')) {
-      for (const f of files.filter(f => f !== '.layer.json' && f.endsWith('.json'))) {
-        let r = null
-        // catch: not JSON: said where JSON is checked
-        try { r = json(join(root, l, f)) } catch { continue }
-        const form = r?.value?.value
-        if (r.topic !== `/${l}`) at(`mrepo/${l}/${f}: its envelope's topic ${r.topic} (/${l})`)
-        // a request's one identity: its offset, a number, its file's name (13 digits), its core's
-        if (!Number.isInteger(r.offset) || `${String(r.offset).padStart(13, '0')}.json` !== f || r.value?.offset !== r.offset) at(`mrepo/${l}/${f}: its offset (a number; the file's name, 13 digits; the core's)`)
-        if (!form?.protocol || !form?.action || !form?.uri) at(`mrepo/${l}/${f}: its form (protocol, action, uri)`)
-      }
+  }
+  // the runtime layer's topics a package lays (any mrepo/runtime/<folder>/
+  // but hooks/): each file the first record of its topic, laid (stamped
+  // with its offset as it is laid: mrepo-base-boot, lay): a JSON object,
+  // its topic a string, its offset null, its value's type named in its
+  // headers (headers.valueType, a string), a value. The identity is none of
+  // a package's: made at deploy.
+  const runtimeDir = join(root, 'runtime')
+  for (const t of existsSync(runtimeDir) ? readdirSync(runtimeDir).sort().filter(n => n !== 'hooks' && statSync(join(runtimeDir, n)).isDirectory()) : []) {
+    if (t === 'identity') { at('mrepo/runtime/identity: a package lays no identity (made at deploy, the mrepo\'s own unique URI)'); continue }
+    for (const f of readdirSync(join(runtimeDir, t)).sort().filter(n => n !== 'README.md')) {
+      let r = null
+      // catch: not JSON: not a record, said
+      try { r = json(join(runtimeDir, t, f)) } catch {}
+      if (!(f.endsWith('.json') && r && typeof r === 'object' && !Array.isArray(r) && typeof r.topic === 'string' && r.offset === null && typeof r.headers?.valueType === 'string' && r.value !== undefined)) at(`mrepo/runtime/${t}/${f}: not a laid record (a JSON object: its topic a string, its offset null, its value's type in headers.valueType, a value)`)
     }
   }
   return out

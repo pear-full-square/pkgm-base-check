@@ -15,7 +15,7 @@ test('patterns: read from a package\'s files; a program started by a hook; a pla
   const made = []
   try {
     const protocol = tree({ 'package.json': {}, 'protocol.js': '', 'mrepo/links/.layer.json': {}, 'mrepo/runtime/hooks/boot.haicc': 'a/b' }); made.push(protocol)
-    const component = tree({ 'package.json': {}, 'mrepo/packages/.layer.json': {}, 'mrepo/runtime/service.json': {}, 'scripts/start.sh': 'true' }); made.push(component)
+    const component = tree({ 'package.json': {}, 'mrepo/packages/.layer.json': {}, 'mrepo/runtime/service-state/first.json': {}, 'scripts/start.sh': 'true' }); made.push(component)
     const docs = tree({ 'package.json': { docs: true }, 'mrepo/main/.layer.json': {} }); made.push(docs)
     const app = tree({ 'package.json': {}, 'run.js': '' }); made.push(app)
     t.alike(patternsOf(protocol), ['package', 'protocol-package', 'layer', 'hooks'], 'a protocol package with a layer and hooks')
