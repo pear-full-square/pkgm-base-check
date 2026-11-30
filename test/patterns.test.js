@@ -11,7 +11,7 @@ const write = (d, files) => { for (const [p, v] of Object.entries(files)) { mkdi
 const tree = files => { const d = mkdtempSync(join(tmpdir(), 'patterns-')); write(d, files); return d }
 const HOWTO = p => `# a how-to\n\nDoes it.\n\nPattern: ${p}\n\n## Steps\n\n\`\`\`sh\n# why\nls\n\`\`\`\n`
 
-test('patterns: read from a package\'s files; a program started by a hook; a platform and its component; a runnable how-to', (t) => {
+test('patterns: read from a package\'s files; a program started by a hook; a platform and its component; a runnable how-to; a setup laying variants', (t) => {
   const made = []
   try {
     const protocol = tree({ 'package.json': {}, 'protocol.js': '', 'mrepo/links/.layer.json': {}, 'mrepo/runtime/hooks/boot.haicc': 'a/b' }); made.push(protocol)
