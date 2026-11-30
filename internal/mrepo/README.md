@@ -14,9 +14,10 @@ Checks the integrity of a package's mrepo side: its structure, its protocols, wh
   that a layer that streams (`haicc/inbox`, `haicc/outbox`, `request/done`)
   declares its structure in its `.layer.json`: explicit, always; one
   that declares none is a folder. And that the `avro` layer is laid in
-  by the runtime package alone, its essential types; a package with a
-  list may lay the link to the schema registry there, `avro/registry/`,
-  and nothing else.
+  by the runtime package alone, its variants (`avro/variants/`); no
+  package lays types there (`avro/types/`: nothing is preloaded); a
+  package with a list may lay the link to the schema registry there,
+  `avro/registry/`, and nothing else.
 - `checkProtocol(pkg)`: its `protocol.js`, imported; asynchronous. Among
   it, that every action is a documented method: the function mounted is
   the one `external/<action>/` of a carried module exports, its README

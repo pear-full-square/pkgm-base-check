@@ -24,6 +24,8 @@ test('patterns: read from a package\'s files; a program started by a hook; a pla
     t.alike(patternsOf(served), ['package', 'protocol-package', 'component', 'mrepo-definition'], 'a component with a protocol of its own')
     const typed = tree({ 'package.json': {}, 'protocol.js': '', 'types/thing.avsc': {} }); made.push(typed)
     t.alike(patternsOf(typed), ['package', 'protocol-package', 'types'], 'a package declaring core types')
+    const varied = tree({ 'package.json': {}, 'protocol.js': '', 'types/thing.avsc': {}, 'mrepo/avro/.layer.json': {}, 'mrepo/avro/variants/haicc/inbox.json': { type: 'org/p/thing' } }); made.push(varied)
+    t.alike(patternsOf(varied), ['package', 'protocol-package', 'layer', 'types', 'variants'], 'a package whose setup lays variants')
     t.alike(patternsOf(docs), ['package', 'documentation-package'], 'a documentation package: its layers are pages, not a layer it brings')
     t.alike(patternsOf(app), ['package', 'app'])
     const runnable = tree({ 'package.json': {}, 'run.js': '', 'howto/demo/README.md': '# demo\n', 'howto/demo/steps.haicc': '# step: x\n. crud/read .\n', 'howto/other/README.md': '# other\n' }); made.push(runnable)

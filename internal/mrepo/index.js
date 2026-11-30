@@ -13,7 +13,8 @@ const STREAMING = ['haicc/inbox', 'haicc/outbox', 'request/done']
 // The status transitions a hook can hang on: boot (the runtime's), the rest the service's.
 const TRANSITIONS = ['boot', 'commission', 'initialise', 'start', 'stop', 'shutdown', 'decommission']
 const json = f => JSON.parse(readFileSync(f, 'utf8'))
-// The one package that lays types into an mrepo's avro layer at deploy.
+// The one package that lays into an mrepo's avro layer at deploy, its
+// variants (a package with a list lays its link there too).
 const AVRO_BRINGER = 'base-package-runtime'
 
 // The leaves of a structure: each folder holding a .layer.json, by its path.
@@ -45,17 +46,23 @@ export function checkStructure (pkg) {
   const ls = leaves(root)
   for (const n of readdirSync(root).sort()) if (!statSync(join(root, n)).isDirectory() && n !== 'README.md') at(`mrepo/${n}: a file outside a layer`)
   // the avro layer: laid in at deploy by the runtime package alone, its
-  // essential types, the exception for bootstrapping; an mrepo's other
-  // types come from the schema registry, never from a package's structure.
-  // A package that defines an mrepo (its list) may lay the link to the
-  // registry, avro/registry/link.json (its type the runtime package's
-  // link), and nothing else there: its setup's.
-  const linkOnly = () => existsSync(join(root, 'packages', '.layer.json')) && readdirSync(join(root, 'avro')).every(n => n === 'registry' || n === 'README.md') && (!existsSync(join(root, 'avro', 'registry')) || readdirSync(join(root, 'avro', 'registry')).every(n => n === 'link.json'))
-  if (existsSync(join(root, 'avro')) && !linkOnly()) {
+  // variants (avro/variants/<position>); no package lays types there,
+  // nothing is preloaded (a structure fixed in code is checked at build
+  // time; any other type comes from the schema registry). A package that
+  // defines an mrepo (its list) may lay the link to the registry,
+  // avro/registry/link.json (its type the runtime package's link), and
+  // nothing else there: its setup's.
+  if (existsSync(join(root, 'avro'))) {
     // catch: no package.json that reads: no name (said by the package check)
     const { name = null, docs = false } = (() => { try { return json(join(pkg, 'package.json')) } catch { return {} } })()
     // (a documentation package brings no structure at deploy: its mrepo/ is pages, the layer's among them)
-    if (name !== AVRO_BRINGER && docs !== true) at(`mrepo/avro: a package lays nothing into the avro layer (the ${AVRO_BRINGER} alone does, its essential types; any other type comes from the schema registry; a package with a list may lay avro/registry/link.json, the link, alone)`)
+    if (docs !== true) {
+      if (existsSync(join(root, 'avro', 'types'))) at('mrepo/avro/types: a package lays no types into the avro layer (nothing is preloaded: a structure fixed in code is checked at build time, any other type comes from the schema registry)')
+      // (its types said once, above)
+      const rest = readdirSync(join(root, 'avro')).filter(n => n !== 'types' && n !== 'README.md')
+      const linkOnly = existsSync(join(root, 'packages', '.layer.json')) && rest.every(n => n === 'registry') && (!existsSync(join(root, 'avro', 'registry')) || readdirSync(join(root, 'avro', 'registry')).every(n => n === 'link.json'))
+      if (rest.length && !linkOnly && name !== AVRO_BRINGER) at(`mrepo/avro: a package lays nothing into the avro layer (the ${AVRO_BRINGER} alone does, its variants; a package with a list may lay avro/registry/link.json, the link, alone)`)
+    }
   }
   // every name it lays in: a URI's name, and then data; or hidden, a name
   // starting with a dot, and then one of those there are (a layer's
