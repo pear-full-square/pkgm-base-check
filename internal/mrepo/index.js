@@ -4,7 +4,6 @@ import { readFileSync, readdirSync, statSync, lstatSync, existsSync } from 'bare
 import { join } from 'bare-path'
 import { pathToFileURL } from 'bare-url'
 import { isSegment, isHidden, HIDDEN } from 'mycelium-uri'
-import { isType, TYPES } from 'mycelium-xpath-physical'
 
 const MODES = ['atomic', 'replicated', 'non-atomic']
 // the layers that stream: the haicc plane's boxes and what is done, what
@@ -109,19 +108,16 @@ export function checkStructure (pkg) {
     if (!MODES.includes(cfg.mode)) at(`mrepo/${l}/.layer.json: mode ${cfg.mode} (one of ${MODES.join(', ')})`)
     if (!cfg.description) at(`mrepo/${l}/.layer.json: no description`)
     // explicit, always: a layer that streams (a box, haicc/inbox or
-    // haicc/outbox; request/done: what only grows) declares its structure; one that declares none is a folder
-    if (STREAMING.includes(l) && cfg.structure?.type !== 'offset-files') at(`mrepo/${l}/.layer.json: no structure declared (a streaming layer says it: "structure": { "type": "offset-files", "levels": [5, 6] }; without it the layer is a folder)`)
-    // how it is stored, where it says: a structure type there is (the
-    // physical side's: mycelium-xpath-physical), and what that type needs
-    if (cfg.structure !== undefined) {
-      const st = cfg.structure
-      if (!isType(st?.type)) at(`mrepo/${l}/.layer.json: structure type ${st?.type} (one of ${Object.keys(TYPES).join(', ')})`)
-      else if (st.type === 'offset-files') {
-        const levels = st.levels ?? []
-        if (!(Array.isArray(levels) && levels.length && levels.every((n, i) => Number.isInteger(n) && n > (levels[i - 1] ?? 0) && n < 13))) at(`mrepo/${l}/.layer.json: structure levels (how many of an offset's 13 digits name each folder, growing: [5, 6])`)
-        if (st.batch !== undefined && !(Number.isInteger(st.batch) && st.batch > 0)) at(`mrepo/${l}/.layer.json: structure batch (a number of records)`)
-      }
+    // haicc/outbox; request/done: what only grows) is declared by its
+    // variant, a stream's record, laid by the package that brings it; one
+    // without it is a folder
+    if (STREAMING.includes(l)) {
+      // catch: no variant, or none that reads: none
+      const type = (() => { try { return json(join(root, 'avro', 'variants', `${l}.json`)).type } catch { return null } })()
+      if (!(typeof type === 'string' && type.endsWith('/stream/record'))) at(`mrepo/${l}: no variant of a stream's record (a streaming layer is declared by it: mrepo/avro/variants/${l}.json, { "type": "<...>/stream/record" }; without it the layer is a folder)`)
     }
+    // how it is stored is its type's (its variant's), no config says it
+    if (cfg.structure !== undefined) at(`mrepo/${l}/.layer.json: structure (how a layer is stored is its type's: its variant, mrepo/avro/variants/${l}.json)`)
     const files = (function all (rel) { return readdirSync(join(root, l, rel)).sort().flatMap(n => statSync(join(root, l, rel, n)).isDirectory() ? all(join(rel, n)) : [rel ? `${rel}/${n}` : n]) })('')
     for (const f of files) {
       if (f.endsWith('README.md')) at(`mrepo/${l}/${f}: a README inside a layer (it would be committed into it)`)
