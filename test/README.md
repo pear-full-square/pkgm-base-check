@@ -18,7 +18,7 @@ The tests of pkgm-base-check, a section per file, each test by its name.
 - a list that does not end with its own package
 - hooks: in their place, on a transition, each a command
 - how a layer is stored is its type's: a structure in its config refused
-- explicit, always: a streaming layer is declared by its variant, a stream's record; without it the layer is a folder: said
+- a streaming layer has its variant, a stream's record; without it XPath reads the layer as a folder: said
 - the names a package lays into its layers: a URI's, or hidden and one of those there are
 - the avro layer: brought by the runtime package; a package lays its variants, a package with a list its link to the registry alone, a laid record; no package laying types; anything else into it: said
 

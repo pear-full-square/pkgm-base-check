@@ -125,7 +125,7 @@ test('how a layer is stored is its type\'s: a structure in its config refused', 
   t.alike(said({ type: 'offset-files', levels: [5, 6], batch: 50 }), refused, 'a stream said: refused')
 })
 
-test('explicit, always: a streaming layer is declared by its variant, a stream\'s record; without it the layer is a folder: said', (t) => {
+test('a streaming layer has its variant, a stream\'s record; without it XPath reads the layer as a folder: said', (t) => {
   const said = (layer, variant) => {
     const d = mkdtempSync(join(tmpdir(), 'mrepo-'))
     try {
@@ -133,8 +133,8 @@ test('explicit, always: a streaming layer is declared by its variant, a stream\'
       return checkStructure(d).map(p => p.detail)
     } finally { rmSync(d, { recursive: true, force: true }) }
   }
-  const missing = l => [`mrepo/${l}: no variant of a stream's record (a streaming layer is declared by it: mrepo/avro/variants/${l}.json, { "type": "<...>/stream/record" }; without it the layer is a folder)`]
-  for (const l of ['haicc/inbox', 'haicc/outbox', 'request/done']) {
+  const missing = l => [`mrepo/${l}: no variant of a stream's record (a streaming layer has it: mrepo/avro/variants/${l}.json, { "type": "<...>/stream/record" }; without it XPath reads the layer as a folder)`]
+  for (const l of ['haicc/inbox', 'haicc/outbox', 'request/done', 'xpath/log']) {
     t.alike(said(l), missing(l), `${l}: no variant: said`)
     t.alike(said(l, { type: 'org/p/x/record' }), missing(l), `${l}: a flat topic's record: not a stream, said`)
     t.alike(said(l, { type: 'org/p/request/stream/record' }), [], `${l}: declared`)

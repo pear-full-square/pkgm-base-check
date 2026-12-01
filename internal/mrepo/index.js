@@ -6,9 +6,9 @@ import { pathToFileURL } from 'bare-url'
 import { isSegment, isHidden, HIDDEN } from 'mycelium-uri'
 
 const MODES = ['atomic', 'replicated', 'non-atomic']
-// the layers that stream: the haicc plane's boxes and what is done, what
-// only grows
-const STREAMING = ['haicc/inbox', 'haicc/outbox', 'request/done']
+// the layers that stream: the haicc plane's boxes, what is done, the XPath
+// log: what only grows
+const STREAMING = ['haicc/inbox', 'haicc/outbox', 'request/done', 'xpath/log']
 // The status transitions a hook can hang on: boot (the runtime's), the rest the service's.
 const TRANSITIONS = ['boot', 'commission', 'initialise', 'start', 'stop', 'shutdown', 'decommission']
 const json = f => JSON.parse(readFileSync(f, 'utf8'))
@@ -107,14 +107,15 @@ export function checkStructure (pkg) {
     try { cfg = json(join(root, l, '.layer.json')) } catch (err) { at(`mrepo/${l}/.layer.json: ${err.message}`); continue }
     if (!MODES.includes(cfg.mode)) at(`mrepo/${l}/.layer.json: mode ${cfg.mode} (one of ${MODES.join(', ')})`)
     if (!cfg.description) at(`mrepo/${l}/.layer.json: no description`)
-    // explicit, always: a layer that streams (a box, haicc/inbox or
-    // haicc/outbox; request/done: what only grows) is declared by its
-    // variant, a stream's record, laid by the package that brings it; one
-    // without it is a folder
+    // a layer that streams (a box, haicc/inbox or haicc/outbox;
+    // request/done, xpath/log: what only grows) has its variant, a stream's
+    // record, laid by the package that brings it: for code that does not
+    // know it (the runtime keeps it hardcoded); without it XPath reads it
+    // as a folder
     if (STREAMING.includes(l)) {
       // catch: no variant, or none that reads: none
       const type = (() => { try { return json(join(root, 'avro', 'variants', `${l}.json`)).type } catch { return null } })()
-      if (!(typeof type === 'string' && type.endsWith('/stream/record'))) at(`mrepo/${l}: no variant of a stream's record (a streaming layer is declared by it: mrepo/avro/variants/${l}.json, { "type": "<...>/stream/record" }; without it the layer is a folder)`)
+      if (!(typeof type === 'string' && type.endsWith('/stream/record'))) at(`mrepo/${l}: no variant of a stream's record (a streaming layer has it: mrepo/avro/variants/${l}.json, { "type": "<...>/stream/record" }; without it XPath reads the layer as a folder)`)
     }
     // how it is stored is its type's (its variant's), no config says it
     if (cfg.structure !== undefined) at(`mrepo/${l}/.layer.json: structure (how a layer is stored is its type's: its variant, mrepo/avro/variants/${l}.json)`)

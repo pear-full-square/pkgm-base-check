@@ -11,10 +11,11 @@ Checks the integrity of a package's mrepo side: its structure, its protocols, wh
   command; and that every name it lays in is a URI's name, and then
   data, or hidden, a name starting with a dot, and then one of those
   there are (`mycelium-uri`, `HIDDEN`): the hidden-name rule, enforced. And
-  that a layer that streams (`haicc/inbox`, `haicc/outbox`, `request/done`)
-  is declared by its variant, a stream's record
-  (`avro/variants/<layer>.json`, `<...>/stream/record`): explicit,
-  always; one without it is a folder; and that no `.layer.json` says a
+  that a layer that streams (`haicc/inbox`, `haicc/outbox`,
+  `request/done`, `xpath/log`) has its variant, a stream's record
+  (`avro/variants/<layer>.json`, `<...>/stream/record`), for code that
+  does not know it (the runtime keeps it hardcoded; without it XPath
+  reads the layer as a folder); and that no `.layer.json` says a
   `structure` (how a layer is stored is its type's). And that the `avro` layer is brought
   by the runtime package alone (its `.layer.json`); a package lays its
   variants there (`avro/variants/<position>.json`, each `{ type }`, one
