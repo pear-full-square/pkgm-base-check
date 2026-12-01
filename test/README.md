@@ -32,6 +32,7 @@ The tests of pkgm-base-check, a section per file, each test by its name.
 - the template itself: no test of its own asked, its folder documenting one left alone, no pin
 - a package that breaks each: its files, its sets, a test that is not a unit
 - full holds modules where modules are carried
+- its principal modules: a list of those it carries, each the one package it is implemented for
 
 ## `patterns.test.js`
 
