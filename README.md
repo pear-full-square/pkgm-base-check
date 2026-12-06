@@ -62,7 +62,8 @@ The package itself:
   too, is `test/<name>/` with its `run.js` and README.
 - **Its own tests**: at least one, always; their names are the
   package's. Where nothing is specific to the package, a dummy that says
-  so, an explicit decision.
+  so, an explicit decision. A package with a `deploy.js` (it provides
+  `deploy`) has one named `deployed`, deployed in an install of its own.
 
 ## Tests
 

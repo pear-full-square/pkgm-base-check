@@ -3,7 +3,8 @@
 Reads which patterns a package implements and which how-tos cover them: the implementation validation.
 
 A pattern is a way of building that has been done before: a protocol
-package, a component, a layer of its own, hooks. Each is read from a
+package, a component, a layer of its own, hooks, a package unpacking
+itself (`unpack`, a `deploy.js`). Each is read from a
 package's files. A how-to names the pattern it covers in one line,
 `Pattern: <name>`. A pattern implemented with no how-to is a problem.
 
