@@ -1,6 +1,6 @@
 # internal/
 
-The rules and the checks, run by the package tests and the development tool.
+The rules and the checks, run by the package tests.
 
 ## Links
 
