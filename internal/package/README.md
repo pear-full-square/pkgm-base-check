@@ -20,12 +20,13 @@ not pass: the reminder comes from the check, not from memory.
 
 `[{ check, detail }]`, `check` always `package`; none expected.
 
-`provides` returns `{ template, docs, protocols, run, hooks, list, modules }`:
+`provides` returns `{ template, docs, protocols, run, deploy, hooks, list, modules }`:
 `protocols` the names its `protocol.js` configures (`null` when it could
 not be loaded), the others whether it is the package template, a
 documentation package, has a
-`run.js`, brings hooks, lists the packages of an mrepo of its own, and
-carries modules of ours.
+`run.js`, has a `deploy.js` (it provides `deploy`, unpacking itself),
+brings hooks, lists the packages of an mrepo of its own, and carries
+modules of ours.
 
 ## Rules
 
@@ -42,6 +43,10 @@ carries modules of ours.
   the generic ones too, with its `run.js` and its `README.md`.
 - **A test of its own** also has a `*.test.js` and is named in `validate`
   and in `full`. Its name is the package's own.
+- **A `deployed` test, for a package that unpacks itself**: a package
+  with a `deploy.js` provides `deploy`, and has a test of its own named
+  `deployed` (`test/deployed/`), deployed in an install of its own: its
+  deploy test.
 - **A test of its own, always**: at least one. What is specific to the
   package is tested there. Where nothing is, a dummy says so: a test that
   runs nothing, reported as 0 of 0, its README giving the reason. It is

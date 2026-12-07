@@ -30,7 +30,7 @@ const PROTOCOL = 'export const protocols = { p: { actions: { a: {} } }, q: { act
 
 test('a package well formed: a folder for every test, a test of its own, whatever its name: none', async (t) => {
   await within({ ...base, 'protocol.js': PROTOCOL, ...sets(['anything']), ...unit('anything') }, async d => {
-    t.alike(await provides(d), { template: false, docs: false, protocols: ['p', 'q'], run: false, hooks: false, list: false, modules: true }, 'what it provides, read from its files')
+    t.alike(await provides(d), { template: false, docs: false, protocols: ['p', 'q'], run: false, deploy: false, hooks: false, list: false, modules: true }, 'what it provides, read from its files')
     t.alike(testFolders(d), ['anything', 'code', 'info', 'info-in-situ', 'modules', 'mrepo', 'mrepo-in-situ', 'package'], 'its test folders, the generic ones among them')
     t.alike(ownTests(d), ['anything'], 'its tests of its own: the name is the package\'s')
     t.alike(await details(d), [])
@@ -55,6 +55,22 @@ test('it tests what it provides: protocols, a program, hooks, a list, and no tes
   })
   await within({ ...base, 'protocol.js': 'export const protocols = (', ...sets(['x']), ...unit('x') }, async d => {
     t.alike(await details(d), ['protocol.js: could not be loaded, its protocols unknown'], 'a protocol.js that does not load: said, not passed over')
+  })
+})
+
+test('a package that unpacks itself (deploy.js): it provides deploy, a deployed test of its own asked for', async (t) => {
+  await within({ ...base, 'deploy.js': '', ...sets() }, async d => {
+    t.is((await provides(d)).deploy, true, 'deploy.js: it provides deploy')
+    t.alike(await details(d), ['it provides deploy (deploy.js): no deployed test of its own (test/deployed/), deployed in an install of its own', 'it provides deploy (deploy.js): no test of its own'], 'no test of its own: the deployed test asked for, and what it brings named')
+  })
+  await within({ ...base, 'deploy.js': '', ...sets(['x']), ...unit('x') }, async d => {
+    t.alike(await details(d), ['it provides deploy (deploy.js): no deployed test of its own (test/deployed/), deployed in an install of its own'], 'a test of its own, not deployed: the deployed test asked for')
+  })
+  await within({ ...base, 'deploy.js': '', ...sets(['deployed']), ...unit('deployed') }, async d => {
+    t.alike(await details(d), [], 'its deployed test: none')
+  })
+  await within({ ...base, 'run.js': '', ...sets(['x']), ...unit('x') }, async d => {
+    t.alike(await details(d), [], 'no deploy.js: no deployed test asked for')
   })
 })
 

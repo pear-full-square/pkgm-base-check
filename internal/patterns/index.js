@@ -12,6 +12,7 @@ export const PATTERNS = {
   component: 'a list of packages: several packages deployed together as one mrepo, standalone; a protocol of its own allowed (one, as any package)',
   'documentation-package': '"docs": true: pages only, no structure brought',
   app: 'a run.js and neither a protocol nor a list: a program run from its bundle',
+  unpack: 'a deploy.js: the package unpacking itself into a deployment, its /deploy entry, every step a record in the runtime plane\'s done',
   'mrepo-definition': 'a list, mrepo/packages/.layer.json: the packages an mrepo is made of',
   layer: 'a layer of its own in mrepo/, beyond the packages and the runtime',
   hooks: 'mrepo/runtime/hooks/: commands run on a status transition',
@@ -58,6 +59,7 @@ export function patternsOf (pkg, { platforms = [] } = {}) {
   if (docs) out.push('documentation-package')
   if (list && !docs) out.push('component')
   if (has('run.js') && !protocol && !list) out.push('app')
+  if (has('deploy.js')) out.push('unpack')
   if (list) out.push('mrepo-definition')
   if (!docs && dirs(join(pkg, 'mrepo')).some(l => l !== 'packages' && l !== 'runtime' && existsSync(join(pkg, 'mrepo', l, '.layer.json')))) out.push('layer')
   if (has('mrepo/runtime/hooks')) out.push('hooks')

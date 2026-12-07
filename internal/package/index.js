@@ -22,9 +22,10 @@ const json = f => JSON.parse(readFileSync(f, 'utf8'))
 const dirs = d => existsSync(d) ? readdirSync(d).sort().filter(n => statSync(join(d, n)).isDirectory()) : []
 
 // What a package provides, read from its files: the protocols of its
-// protocol.js (null: it could not be loaded), a program (run.js), hooks,
-// an mrepo of its own (a list of packages); whether it is the package
-// template, or a documentation package.
+// protocol.js (null: it could not be loaded), a program (run.js), its
+// unpacking (deploy.js: deploy), hooks, an mrepo of its own (a list of
+// packages); whether it is the package template, or a documentation
+// package.
 export async function provides (pkg) {
   const pj = existsSync(join(pkg, 'package.json')) ? json(join(pkg, 'package.json')) : {}
   let protocols = []
@@ -37,6 +38,7 @@ export async function provides (pkg) {
     docs: pj.docs === true,
     protocols,
     run: existsSync(join(pkg, 'run.js')),
+    deploy: existsSync(join(pkg, 'deploy.js')),
     hooks: existsSync(join(pkg, 'mrepo', 'runtime', 'hooks')),
     list: existsSync(join(pkg, 'mrepo', 'packages', '.layer.json')),
     modules: dirs(join(pkg, 'modules')).some(n => n !== 'node_modules')
@@ -107,7 +109,9 @@ export function checkSets (pkg, what) {
 // <name>-in-situ: in validate-in-situ instead). And at least one test of its own: what is specific to the
 // package tested there; where nothing is, a dummy that says so, running
 // nothing (0 of 0): an explicit decision, written for the package, never
-// part of the template. The template itself is asked for none: its folder
+// part of the template. A package that unpacks itself (deploy.js) has a
+// deployed test of its own, test/deployed/: deployed in an install of its
+// own, its deploy test. The template itself is asked for none: its folder
 // documenting one is left alone.
 export function checkTests (pkg, what) {
   const out = []
@@ -127,8 +131,9 @@ export function checkTests (pkg, what) {
     for (const s of t.endsWith('-in-situ') ? ['validate-in-situ'] : ['validate', 'full']) if (!inSet(s).includes(t)) at(`test/${t}: not in the ${s} set`)
   }
   if (what.protocols === null) at('protocol.js: could not be loaded, its protocols unknown')
+  if (what.deploy && !what.template && !own.includes('deployed')) at('it provides deploy (deploy.js): no deployed test of its own (test/deployed/), deployed in an install of its own')
   if (what.template || own.length) return out
-  const brings = [...(what.protocols ?? []).map(p => `the ${p} protocol`), what.run && 'a program (run.js)', what.hooks && 'hooks', what.list && 'an mrepo of its own (its list of packages)'].filter(Boolean)
+  const brings = [...(what.protocols ?? []).map(p => `the ${p} protocol`), what.run && 'a program (run.js)', what.deploy && 'deploy (deploy.js)', what.hooks && 'hooks', what.list && 'an mrepo of its own (its list of packages)'].filter(Boolean)
   at(brings.length
     ? `it provides ${brings.join(', ')}: no test of its own`
     : 'no test of its own: what is specific to the package, or a dummy that says nothing is (an explicit decision)')
