@@ -12,5 +12,9 @@
     "brittle": "4.5.0"
   },
   "status": "active",
-  "pending": []
+  "pending": [
+    "The pattern check is to run per package: a package's patterns against the how-tos it carries (its own, and its template's copied with the generic tests).",
+    "The test page check (checkTestPage) is to run in a package's own code test.",
+    "A list is to be checked against its organisation (a list names its own organisation's packages only) in a package's own mrepo test."
+  ]
 }

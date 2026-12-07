@@ -4,9 +4,10 @@ The checks a package runs on itself: its code, the integrity of its mrepo side, 
 
 Every package carrying it gets four units from its dispatcher: `/test/code`,
 `/test/mrepo` and `/test/package` in its `validate`, `/test/mrepo-in-situ`
-in its `validate-in-situ`. Where the packages are built, a code check
-runs the code rules over all the carried modules, the test page check
-over every module, and the package check over every package.
+in its `validate-in-situ`. Each package runs them on itself; nothing
+runs them across packages. The test page check, a list against its
+organisation and the pattern check are not yet run in a package
+(`pending`).
 
 ## Links
 
