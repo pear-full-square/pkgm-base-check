@@ -4,7 +4,7 @@ import test from 'brittle'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'bare-fs'
 import { join, dirname } from 'bare-path'
 import { tmpdir } from 'bare-os'
-import { checkOwn, provides, ownTests, testFolders } from '../index.js'
+import { checkOwn, provides, ownTests, testFolders, specific, folderOf } from '../index.js'
 
 function write (dir, files) { for (const [p, t] of Object.entries(files)) { mkdirSync(dirname(join(dir, p)), { recursive: true }); writeFileSync(join(dir, p), typeof t === 'string' ? t : JSON.stringify(t)) } }
 const within = async (files, fn) => { const d = mkdtempSync(join(tmpdir(), 'package-')); try { write(d, files); return await fn(d) } finally { rmSync(d, { recursive: true, force: true }) } }
@@ -23,9 +23,18 @@ const base = {
   'README.md': '# p\n',
   'test-reports/README.md': '# test-reports/\n',
   LICENSE: 'MIT\n',
-  'package.json': { name: 'p', description: 'Package: p.', license: 'MIT', type: 'module', main: 'main.js', modules: ['org/m'], template: { repository: 'haiccing/base-docs-package', commit: 'a'.repeat(40) } },
+  'package.json': { name: 'p', description: 'Package: p.', license: 'MIT', type: 'module', main: 'main.js', modules: ['org/m'] },
   'modules/org/m/package.json': { name: 'm' }
 }
+// Split: the generic tests in test/generic/, the sets naming them only;
+// its own in test/specific/, named in no set.
+const split = (own = []) => ({
+  'test/validate.json': { description: 'On its own.', tests: ['info', 'code', 'mrepo', 'package'] },
+  'test/validate-in-situ.json': { description: 'Where it is deployed.', tests: ['info-in-situ', 'mrepo-in-situ'] },
+  'test/full.json': { description: 'Every test.', tests: ['info', 'code', 'mrepo', 'package', 'modules'] },
+  ...Object.assign({}, ...['info', 'code', 'mrepo', 'package', 'modules', 'info-in-situ', 'mrepo-in-situ'].map(n => ({ [`test/generic/${n}/run.js`]: '', [`test/generic/${n}/README.md`]: `# ${n}\n` }))),
+  ...Object.assign({}, ...own.map(n => ({ [`test/specific/${n}/run.js`]: '', [`test/specific/${n}/README.md`]: `# ${n}\n`, [`test/specific/${n}/${n}.test.js`]: '' })))
+})
 const PROTOCOL = 'export const protocols = { p: { actions: { a: {} } }, q: { actions: {} } }\nexport const actions = {}\n'
 
 test('a package well formed: a folder for every test, a test of its own, whatever its name: none', async (t) => {
@@ -93,7 +102,7 @@ test('every package has a test of its own: where nothing is specific, a dummy th
   })
 })
 
-test('the template itself: no test of its own asked, its folder documenting one left alone, no pin', async (t) => {
+test('the template itself: no test of its own asked, its folder documenting one left alone', async (t) => {
   await within({ ...base, 'package.json': { name: 'base-docs-package', description: 'Docs package: the template.', license: 'MIT', type: 'module', docs: true, modules: ['org/m'] }, ...sets(), 'test/name/README.md': '# name\n' }, async d => {
     t.alike(await details(d), [])
   })
@@ -116,7 +125,6 @@ test('a package that breaks each: its files, its sets, a test that is not a unit
       'package.json: modules, the list of our modules it starts from',
       'package.json: no description',
       'package.json: no license',
-      'package.json: template, the commit of the package template it was brought to',
       'package.json: type commonjs (module)',
       'test-reports/: not there, or without its README.md',
       'test/full.json: tests, a list of names',
@@ -144,4 +152,46 @@ test('its principal modules: a list of those it carries, each the one package it
   await within({ ...base, ...pj(['org/m']), ...sets(['x']), ...unit('x') }, async d => t.alike(await details(d), [], 'one it carries'))
   await within({ ...base, ...pj(['org/other']), ...sets(['x']), ...unit('x') }, async d => t.alike(await details(d), ['package.json: principal org/other: not a module it carries (modules/org/other)'], 'one it does not carry: said'))
   await within({ ...base, ...pj('org/m'), ...sets(['x']), ...unit('x') }, async d => t.alike(await details(d), ['package.json: principal, a list of <org>/<module>, the modules it is the principal of'], 'not a list: said'))
+})
+
+test('no pin asked: package.json\'s template, an old one left alone or none, none', async (t) => {
+  await within({ ...base, ...sets(['x']), ...unit('x') }, async d => t.alike(await details(d), [], 'none: none'))
+  const pinned = { 'package.json': { ...base['package.json'], template: { repository: 'haiccing/base-docs-package', commit: 'a'.repeat(40) } } }
+  await within({ ...base, ...pinned, ...sets(['x']), ...unit('x') }, async d => t.alike(await details(d), [], 'an old pin: none, harmless'))
+})
+
+test('both layouts: split, the generic tests in test/generic/, its own in test/specific/ named in no set; mixed as before', async (t) => {
+  await within({ ...base, 'protocol.js': PROTOCOL, ...split(['own', 'health-in-situ']) }, async d => {
+    t.alike(testFolders(d), ['code', 'health-in-situ', 'info', 'info-in-situ', 'modules', 'mrepo', 'mrepo-in-situ', 'own', 'package'], 'its test folders, both of the split\'s')
+    t.alike([ownTests(d), specific(d)], [['health-in-situ', 'own'], ['health-in-situ', 'own']], 'its own: test/specific/\'s')
+    t.is(folderOf(d, 'own'), join(d, 'test', 'specific', 'own'), 'its own test\'s folder, in test/specific/')
+    t.is(folderOf(d, 'code'), join(d, 'test', 'generic', 'code'), 'a generic test\'s, in test/generic/')
+    t.alike(await details(d), [], 'split: none, its own named in no set')
+  })
+  await within({ ...base, 'protocol.js': PROTOCOL, ...split() }, async d => {
+    t.alike(await details(d), ['it provides the p protocol, the q protocol: no test of its own'], 'split, nothing in test/specific/: no test of its own, said')
+  })
+  const broken = { ...base, ...split(['own']) }
+  delete broken['test/specific/own/README.md']; delete broken['test/specific/own/own.test.js']; delete broken['test/generic/code/run.js']
+  await within(broken, async d => {
+    t.alike(await details(d), ['test/generic/code: no run.js', 'test/specific/own: no README.md', 'test/specific/own: no test file (*.test.js)'], 'split, a folder without its run.js, its README, its test file: said where it is')
+  })
+  const named = { ...base, ...split(['own']) }
+  named['test/validate.json'] = { description: 'On its own.', tests: ['own', 'info', 'code', 'mrepo'] }
+  await within(named, async d => {
+    t.alike(await details(d), ['test/validate.json: package is not in it'], 'split, a set naming its own: its folder found, the generic ones still asked for')
+  })
+  await within({ ...base, ...sets(['x']), ...unit('x') }, async d => t.alike(await details(d), [], 'mixed, as before: none'))
+})
+
+test('split: a missing folder said where the layout puts it; a test of its own under a generic test\'s name refused', async (t) => {
+  const gone = { ...base, ...split(['own']) }
+  delete gone['test/generic/code/run.js']; delete gone['test/generic/code/README.md']
+  gone['test/validate.json'] = { description: 'On its own.', tests: ['info', 'code', 'mrepo', 'package', 'later'] }
+  await within(gone, async d => {
+    t.alike(await details(d), ['the code test: no folder (test/generic/code/)', 'the later test: no folder (test/specific/later/)'], 'a generic test in test/generic/, another in test/specific/')
+  })
+  await within({ ...base, ...split(['own', 'info']) }, async d => {
+    t.alike(await details(d), ['test/specific/info: a generic test\'s name, not its own'], 'its own named info: refused')
+  })
 })

@@ -53,16 +53,19 @@ The mrepo side:
 The package itself:
 
 - **Files**: its README, its LICENSE, its `package.json`, the folder its
-  test report goes in.
-- **Its pin**: the commit of the package template it was brought to.
+  test report goes in; no pin asked for, an old one left alone.
+- **Two layouts**: split, the generic tests in `test/generic/` and its
+  own in `test/specific/`; or mixed, each in `test/` itself.
 - **Sets**: `validate`, `validate-in-situ` and `full`, the generic tests
-  in the sets they belong to.
-- **A folder for every test**: each test a set names, the generic ones
-  too, is `test/<name>/` with its `run.js` and README.
+  in the sets they belong to; split, its own named in none, found in
+  `test/specific/`.
+- **A folder for every test**: each test, the generic ones too, a folder
+  with its `run.js` and README.
 - **Its own tests**: at least one, always; their names are the
-  package's. Where nothing is specific to the package, a dummy that says
-  so, an explicit decision. A package with a `deploy.js` (it provides
-  `deploy`) has one named `deployed`, deployed in an install of its own.
+  package's, never a generic test's. Where nothing is specific to the
+  package, a dummy that says so, an explicit decision. A package with a
+  `deploy.js` (it provides `deploy`) has one named `deployed`, deployed
+  in an install of its own.
 
 ## Tests
 

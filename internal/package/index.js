@@ -2,11 +2,12 @@
 // test sets, its tests, and the tests of its own it must have by what it
 // provides (README.md beside it). Each -> [{ check, detail }].
 import { readFileSync, readdirSync, statSync, existsSync } from 'bare-fs'
-import { join } from 'bare-path'
+import { join, relative, sep } from 'bare-path'
 import { pathToFileURL } from 'bare-url'
 
-// The generic tests, every package's, a folder each in its test/, the same
-// in every package (they come with the package template).
+// The generic tests, every package's, a folder each, the same in every
+// package: in test/generic/ (split, the builder's generic layer), or in test/
+// itself beside its own (mixed, the package template's).
 export const GENERIC = ['info', 'code', 'mrepo', 'package', 'modules', 'info-in-situ', 'mrepo-in-situ']
 // The sets every package has, and the generic tests each holds.
 export const SETS = {
@@ -15,7 +16,8 @@ export const SETS = {
   full: ['info', 'code', 'mrepo', 'package']
 }
 
-// The package template: every other package is pinned to a commit of it.
+// The package template, dormant, merging into the builder: asked for no
+// test of its own.
 export const TEMPLATE = 'base-docs-package'
 
 const json = f => JSON.parse(readFileSync(f, 'utf8'))
@@ -45,14 +47,26 @@ export async function provides (pkg) {
   }
 }
 
-// Its test folders: every folder of test/, by name; and those of its own,
-// the ones that are not a generic test's.
-export const testFolders = pkg => dirs(join(pkg, 'test'))
-export const ownTests = pkg => testFolders(pkg).filter(n => !GENERIC.includes(n))
+// Its test folders, both layouts accepted: split, the generic ones in
+// test/generic/ and its own in test/specific/ (those two names the
+// layout's), or mixed, each in test/ itself; by name. Those of its own:
+// test/specific/'s, and the mixed ones that are not a generic test's. A
+// test's folder, where it is (folderOf).
+const LAYOUT = ['generic', 'specific']
+const mixed = pkg => dirs(join(pkg, 'test')).filter(n => !LAYOUT.includes(n))
+export const specific = pkg => dirs(join(pkg, 'test', 'specific'))
+export const testFolders = pkg => [...new Set([...mixed(pkg), ...dirs(join(pkg, 'test', 'generic')), ...specific(pkg)])].sort()
+export const ownTests = pkg => [...new Set([...mixed(pkg).filter(n => !GENERIC.includes(n)), ...specific(pkg)])].sort()
+const split = pkg => LAYOUT.some(l => existsSync(join(pkg, 'test', l)))
+export function folderOf (pkg, name) {
+  const at = [join(pkg, 'test', 'specific', name), join(pkg, 'test', 'generic', name)].find(d => existsSync(d) && statSync(d).isDirectory())
+  return at && !mixed(pkg).includes(name) ? at : join(pkg, 'test', name)
+}
 
 // Its files: a README and a LICENSE; the folder its test report goes in;
 // its package.json's description, license and type; the modules it starts
-// from, a list; its pin to the package template.
+// from, a list. No pin asked for: an old one, package.json's template, left
+// alone until its package's next task.
 export function checkFiles (pkg) {
   const out = []
   const at = detail => out.push({ check: 'package', detail })
@@ -73,16 +87,15 @@ export function checkFiles (pkg) {
     if (!Array.isArray(pj.principal)) at('package.json: principal, a list of <org>/<module>, the modules it is the principal of')
     else for (const m of pj.principal) if (typeof m !== 'string' || !/^[a-z0-9-]+\/[a-z0-9-]+$/.test(m) || !existsSync(join(pkg, 'modules', m))) at(`package.json: principal ${m}: not a module it carries (modules/${m})`)
   }
-  // its pin: the commit of the package template it was brought to (the
-  // template itself has none)
-  if (pj.name !== TEMPLATE && !/^[0-9a-f]{40}$/.test(pj.template?.commit ?? '')) at('package.json: template, the commit of the package template it was brought to')
   return out
 }
 
 // Its sets: validate, validate-in-situ and full, each a description and
-// its tests by name; every test named has its folder, test/<name>/, the
+// its tests by name; every test named has its folder (folderOf), the
 // generic ones too; the generic ones in the sets they belong to (full:
-// modules too, where it carries modules).
+// modules too, where it carries modules). Both layouts alike: split, the
+// sets name the generic ones only, its own found in test/specific/; a
+// missing folder said where the layout puts it.
 export function checkSets (pkg, what) {
   const out = []
   const at = detail => out.push({ check: 'package', detail })
@@ -99,14 +112,17 @@ export function checkSets (pkg, what) {
     const wanted = name === 'full' && what.modules ? [...generic, 'modules'] : generic
     for (const g of wanted) if (!set.tests.includes(g)) at(`test/${name}.json: ${g} is not in it`)
   }
-  for (const t of [...missing].sort()) at(`the ${t} test: no folder (test/${t}/)`)
+  const place = t => split(pkg) ? `test/${GENERIC.includes(t) ? 'generic' : 'specific'}/${t}/` : `test/${t}/`
+  for (const t of [...missing].sort()) at(`the ${t} test: no folder (${place(t)})`)
   return out
 }
 
 // Its tests: each a folder with its run.js and its README, the generic
-// ones too; one of its own also with a test file, and named in validate
-// and in full (one that runs where the package is deployed, named
-// <name>-in-situ: in validate-in-situ instead). And at least one test of its own: what is specific to the
+// ones too; one of its own also with a test file, and, mixed, named in
+// validate and in full (one that runs where the package is deployed, named
+// <name>-in-situ: in validate-in-situ instead); split, in test/specific/,
+// named in no set, the dispatcher finding it there, never under a generic
+// test's name. And at least one test of its own: what is specific to the
 // package tested there; where nothing is, a dummy that says so, running
 // nothing (0 of 0): an explicit decision, written for the package, never
 // part of the template. A package that unpacks itself (deploy.js) has a
@@ -119,16 +135,20 @@ export function checkTests (pkg, what) {
   const own = what.template ? [] : ownTests(pkg)
   // catch: a set that does not read names no tests (said where the sets are checked)
   const inSet = name => { try { return json(join(pkg, 'test', `${name}.json`)).tests ?? [] } catch { return [] } }
+  const where = t => relative(pkg, folderOf(pkg, t)).split(sep).join('/')
   for (const t of [...testFolders(pkg).filter(n => GENERIC.includes(n)), ...own]) {
-    const dir = join(pkg, 'test', t)
-    if (!existsSync(join(dir, 'run.js'))) at(`test/${t}: no run.js`)
-    if (!existsSync(join(dir, 'README.md'))) at(`test/${t}: no README.md`)
+    const dir = folderOf(pkg, t)
+    if (!existsSync(join(dir, 'run.js'))) at(`${where(t)}: no run.js`)
+    if (!existsSync(join(dir, 'README.md'))) at(`${where(t)}: no README.md`)
   }
+  const found = specific(pkg)
+  for (const t of found.filter(n => GENERIC.includes(n))) at(`test/specific/${t}: a generic test's name, not its own`)
   for (const t of own) {
-    if (!readdirSync(join(pkg, 'test', t)).some(n => n.endsWith('.test.js'))) at(`test/${t}: no test file (*.test.js)`)
+    if (!readdirSync(folderOf(pkg, t)).some(n => n.endsWith('.test.js'))) at(`${where(t)}: no test file (*.test.js)`)
+    if (found.includes(t)) continue
     // (one that runs where the package is deployed, <name>-in-situ: in the
     // in-situ set; the others where the package is built)
-    for (const s of t.endsWith('-in-situ') ? ['validate-in-situ'] : ['validate', 'full']) if (!inSet(s).includes(t)) at(`test/${t}: not in the ${s} set`)
+    for (const s of t.endsWith('-in-situ') ? ['validate-in-situ'] : ['validate', 'full']) if (!inSet(s).includes(t)) at(`${where(t)}: not in the ${s} set`)
   }
   if (what.protocols === null) at('protocol.js: could not be loaded, its protocols unknown')
   if (what.deploy && !what.template && !own.includes('deployed')) at('it provides deploy (deploy.js): no deployed test of its own (test/deployed/), deployed in an install of its own')
